@@ -22,13 +22,7 @@ tasks.register<Test>("raceProof") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("race-proof") }
-    // Keep finished threads alive while Lincheck builds its failure trace.
-    maxHeapSize = "8g"
-    jvmArgs(
-        "-XX:+EnableDynamicAgentLoading",
-        "-XX:+UnlockExperimentalVMOptions",
-        "-XX:+UseEpsilonGC"
-    )
+    jvmArgs("-XX:+EnableDynamicAgentLoading")
     systemProperty("kfd.target", providers.gradleProperty("kfd.target").getOrElse("given"))
     testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }

@@ -22,18 +22,14 @@ class RaceProofTest {
         val traceFile = File("build/reports/race-proof/$target-first-trace.txt")
         if (traceFile.exists()) check(traceFile.delete()) { "Cannot remove stale trace: $traceFile" }
 
-        val failures = (1..100).count { run ->
-            val reproduced = defectReproduced(target)
-            println("Run $run/100: reproduced=$reproduced")
-            reproduced
-        }
+        val failures = (1..100).count { defectReproduced(target) }
         println("RACE-PROOF: $failures/100 runs failed on $target/")
         assertEquals(0, failures, "Counterexample found")
     }
 
     private fun defectReproduced(target: String): Boolean {
         try {
-            Lincheck.runConcurrentTest(invocations = 100) {
+            Lincheck.runConcurrentTest {
                 // Each explored schedule starts with a fresh shared indexer.
                 when (target) {
                     "given" -> {
