@@ -1,7 +1,7 @@
 # Proving a Race Condition
 
-This lab shows a race in a shared file indexer, 
-fixes it and measures the time of both versions. See the [assignment](ASSIGNMENT.md).
+This lab shows a race in a shared file indexer, fixes it and measures the time of both versions. 
+See the [assignment](ASSIGNMENT.md).
 
 ## Running the lab
 
@@ -21,7 +21,7 @@ The ordinary build does not run the race proof or the benchmark. The given race 
 
 ## 1. Defect
 
-- [Starter commit](ToBeAdded)
+- [Starter commit](https://github.com/nikitosion/coroutines/commit/4bbe314f11f3d436c413a2408f15fb03bcb64084)
 - [Original indexer](given/src/main/kotlin/lab/given/Indexer.kt#L6-18)
 - [Race test](proof/src/test/kotlin/lab/proof/RaceProofTest.kt)
 
@@ -35,11 +35,10 @@ The map update is synchronized, but the line counter is not.
 Lincheck reported this actual error:
 
 ```text
-java.lang.AssertionError: INDEXER_STATS_MISMATCH expected totalLines=8, 
-filesByExtension={kt=2}; actual totalLines=5, filesByExtension={kt=2}
+java.lang.AssertionError: INDEXER_STATS_MISMATCH expected totalLines=8, filesByExtension={kt=2}; actual totalLines=5, filesByExtension={kt=2}
 ```
 
-The relevant events from the first observed counterexample are shown below. 
+The relevant events from the first observed counterexample are shown below.
 This is a shortened version of the detailed trace from an earlier local run; 
 the read arrows are written as "read" for readability.
 
@@ -58,8 +57,8 @@ The map is still correct because its updates use a lock. Joining the threads can
 
 ## 2. Fix
 
-The [fixed indexer](fixed/src/main/kotlin/lab/fixed/Indexer.kt#L6-23) uses one private lock for 
-both updates in `record()` and for `snapshot()`. Extension parsing stays outside the lock.
+The [fixed indexer](fixed/src/main/kotlin/lab/fixed/Indexer.kt#L6-23) uses one private lock for both updates in `record()` and for `snapshot()`. 
+Extension parsing stays outside the lock.
 
 One thread must finish updating both fields before another thread can change them. 
 This prevents the lost update from the trace. The snapshot also uses the same lock, 
@@ -69,14 +68,15 @@ The public methods and the original `given/` code are unchanged. See the [ADR](d
 
 ## 3. Verification
 
-The same test runs 100 times for each target in one JVM. Each Lincheck call starts with a fresh indexer, 
-runs two threads, joins them and checks both fields. The search limit in the repository is 100 invocations per call. 
+The same test runs 100 times for each target in one JVM. 
+Each Lincheck call starts with a fresh indexer, runs two threads, joins them and checks both fields. 
+The search limit in the repository is 100 invocations per call. 
 The test only counts a failure if Lincheck reports the expected statistics assertion and an interleaving. 
 Other exceptions stop the test.
 
-The first counterexample is printed and saved in `proof/build/reports/race-proof/given-first-trace.txt`. 
-A separate [ordinary test](proof/src/test/kotlin/lab/proof/FixedIndexerTest.kt) compares the fixed indexer 
-with a sequential calculation on 1,000 records with several extensions.
+The first counterexample is printed and saved in `proof/build/reports/race-proof/given-first-trace.txt`.
+A separate [ordinary test](proof/src/test/kotlin/lab/proof/FixedIndexerTest.kt) 
+compares the fixed indexer with a sequential calculation on 1,000 records with several extensions.
 
 Actual local results:
 
@@ -92,20 +92,18 @@ RACE-PROOF: 0/100 runs failed on fixed/
 | build | BUILD SUCCESSFUL, 3s |
 | throughput | BUILD SUCCESSFUL, 2s |
 
-The local output above was supplied from the Windows test runs.
 The successful run logs confirm the counts but do not print the inner Lincheck invocation limit.
-GitHub Actions evidence: the successful [ci workflow]() and 
-[race-proof workflow]().
 
-<a name="measurements"></a>
+GitHub Actions evidence: the successful [ci workflow](https://github.com/ID4rkSn0wI/coroutines/actions/runs/47169962246) and [race-proof workflow](https://github.com/ID4rkSn0wI/coroutines/actions/runs/47169979225).
 
 ## 4. Measurements
 
-The [benchmark](proof/src/test/kotlin/lab/proof/ThroughputTest.kt) uses one list of 200,000 records, 
-seed 42, split into eight chunks of 25,000. The one-thread version processes the same full list. 
+The [benchmark](proof/src/test/kotlin/lab/proof/ThroughputTest.kt) uses one list of 200,000 records, seed 42, split into eight chunks of 25,000. 
+The one-thread version processes the same full list. 
 Both fixed configurations are checked against the sequential result before warmup and after each run.
+
 The timer covers creating the workers, recording the files, joining the workers and taking the snapshot. 
-Input generation, reference calculation, checks and printing are outside the timed section. 
+Input generation, reference calculation, checks and printing are outside the timed section.
 
 Environment:
 
@@ -118,8 +116,9 @@ Environment:
 | fixed/, 8 threads | 22.211, 21.497, 21.234, 22.068, 21.363 | 21.497 | 21.234–22.211 |
 | fixed/, 1 thread | 8.755, 9.168, 8.596, 9.265, 9.145 | 9.145 | 8.596–9.265 |
 
-The sequential reference has 40,028,044 lines and extension counts `{kts=39583, java=39822, json=39989, md=40246, kt=40360}`. 
-Both fixed configurations matched the reference. All five measured given results had correct extension counts but lost lines:
+The sequential reference has 40,028,044 lines and extension counts 
+`{kts=39583, java=39822, json=39989, md=40246, kt=40360}`. Both fixed configurations matched the reference. 
+All five measured given results had correct extension counts but lost lines:
 
 | Run | Actual lines | Lost lines |
 | --- | ---: | ---: |
@@ -137,7 +136,7 @@ The reason for the speed difference was not measured separately.
 
 Fixed scaling: `9.145 / 21.497 = 0.425x`.
 
-Eight threads were about 2.35 times slower than one thread. 
-The work per file is small, and all eight workers must use the same lock. 
+Eight threads were about 2.35 times slower than one thread. The work per file is small, 
+and all eight workers must use the same lock. 
 Thread creation and lock contention can cost more than parallel execution saves. 
 The results describe this machine and input, not every possible workload.
